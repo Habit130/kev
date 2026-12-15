@@ -2,14 +2,13 @@
 
 ## Authority in this fork
 
-Read root `AGENTS.md`, `CONTEXT.md`, and `docs/agents/delivery.md` first. This runbook
-retains upstream research methods; it grants no access to an upstream author's accounts,
-budget, Hub/Space, private data, or knowledge graph. habit confirms a task-specific budget,
-resources, scope, and registered research confirmation before Execution runs them.
-Orchestration writes contracts/governance only, never model or infrastructure product code.
-Delivery Acceptance is a fresh contract review, not a research confirmation read.
+Read root `AGENTS.md` and `CONTEXT.md` first. This runbook retains upstream research
+methods; it grants no access to an upstream author's accounts, budget, Hub/Space, private
+data, or knowledge graph. habit confirms a task-specific budget, resources, scope, and
+registered research confirmation before a session runs them. Delivery verification is
+PR evidence, not a research confirmation read.
 
-Use a frozen issue, a feature branch from latest `origin/main`, one writer, and allocated
+Use an issue habit has scoped, a feature branch from latest `origin/main`, one writer, and allocated
 shared state. No stacked PRs, agent merge, auto-merge, or force-push. Publication,
 deployment, deletions, external access, and credential provisioning remain explicit habit
 decisions. Old references to Jared's approval describe upstream ownership, not authority
@@ -122,8 +121,8 @@ caffeinate -i nohup uv run python -m kev.rounds watch experiments/rounds/r<N>.js
 - In the first five minutes of every study, count optimizer steps per minute in `modal container logs <id>` and project
   the wall time against the timeout (`ep0 step N/M`: M is over all epochs). LoRA timeout can
   lose unfinished work; full-weight trials resume from committed resume points under the
-  existing attempt ledger. Changes to a registered recipe or budget require a new contract
-  and registration; do not silently cancel/relaunch with different data or settings.
+  existing attempt ledger. Changes to a registered recipe or budget require habit's new
+  decision and registration; do not silently cancel/relaunch with different data or settings.
 - `watch` polls the spawned trials, pulls each finished study (one pull per study at a time), launches that arm's reads once
   (one batched `::benchmarks` call per arm, 60 s apart), waits for them and writes `runs/r<N>-readout/round<N>.json` and a
   table. It is restartable: state is in `runs/<study>.watch.json` and the launch intent in `runs/r<N>-reads-<arm>.json`.
@@ -141,10 +140,10 @@ caffeinate -i nohup uv run python -m kev.rounds watch experiments/rounds/r<N>.js
 
 ## 5. What a session may and may not touch
 
-Within its frozen issue, Execution may write specs, plans and PLAN.md sections, build new
+Within its scoped issue, a session may write specs, plans and PLAN.md sections, build new
 frozen data under new directories, launch authorized studies and reads through `modal_app.py`,
 and change scripts/infrastructure. Product changes use their own verified PR before a round
-depends on them. Orchestration does not implement those changes.
+depends on them.
 
 May not without habit's explicit scope/resource authorization, and the upstream owner's
 permission when the target is upstream-owned:

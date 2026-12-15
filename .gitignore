@@ -662,6 +662,5 @@ runs/r18-9b/*-trial-*/transfer/*
 .local/*
 !.local/README.md
 
-# Frozen owner-machine session handoffs.
+# Private owner-machine session handoffs from the retired delivery process.
 docs/orchestration/handoffs/*.md
-!docs/orchestration/handoffs/README.md

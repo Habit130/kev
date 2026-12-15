@@ -5,9 +5,9 @@ description: Write a Kev pull request title and body that teaches the reader why
 
 # Writing a Kev pull request
 
-Root `AGENTS.md` and `docs/agents/delivery.md` own this fork's delivery requirements.
-Use an English Conventional Commit title and the Motivation, Changes, Verification
-sections, with `Closes #<issue>` and the full evidence matrix. Historical examples below
+Root `AGENTS.md` owns this fork's delivery requirements. Use an English Conventional
+Commit title and the Motivation, Changes, Verification sections, with `Closes #<issue>`
+when an issue exists and evidence for every claimed result. Historical examples below
 retain their original headings and subjects; they are not the current delivery template.
 
 A Kev PR is read by three people: the reviewer today, someone reading `git log` next year to learn why a number changed,
@@ -147,5 +147,5 @@ One sentence of problem, one of reason for the bound. That is the whole body.
 - Is the decision rule written before the result?
 - Does "Test plan" carry evidence a reviewer could re-run?
 - Did you cut every sentence that only repeats the diff?
-- Does Verification cover every frozen BASE and ticket criterion, actual Codex status,
-  and any independent Acceptance handoff, without claiming unrun checks passed?
+- Does Verification cover every claimed result and the actual CI status, without claiming
+  unrun checks passed?

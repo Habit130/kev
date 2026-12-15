@@ -21,45 +21,45 @@ Repository workflow overrides inherited skill examples. Technical detail is load
 - Follow `playground/AGENTS.md` before playground work. Machine instances belong in
   ignored `.local/agent-context.md`; no credentials belong in governance artifacts.
 
-## Session roles
+## Roles
 
-- Every writing session declares Orchestration, Execution, or Acceptance in its
-  initiating prompt.
-- Orchestration owns an explicit issue scope and writes only governance artifacts.
-  It freezes contracts and handoffs; it does not implement or repair product code.
-- Execution owns one issue, branch/worktree, PR, and active writer. It implements
-  the frozen contract and returns a complete criterion/evidence Pass/Fail matrix.
-- Acceptance is a fresh session that independently verifies the same contract.
-  It writes tracker acceptance records only and never repairs the delivery.
-- habit starts Execution and Acceptance, owns scope decisions, and alone squash-merges.
-  Dispatch, review, handoffs, repair, and completion follow `docs/agents/delivery.md`.
+- habit owns goals, scope decisions, and authorization, approves pull requests as
+  `Habit130`, and alone squash-merges.
+- Agents work as `Habit098`: one branch/worktree, one PR, and one active writer per
+  change. Implement, verify, and report each claimed result with its evidence and Pass/Fail.
+- Use a GitHub issue when habit asks for one or the work spans several PRs; a PR that
+  resolves an issue says `Closes #<issue>`.
 
 ## Git remotes and workflow
 
 - `origin` = `https://github.com/Habit130/kev.git`, the write remote and PR target.
   The existing default branch is `main`; local `main` tracks `origin/main`.
 - Start each independent `<type>/<kebab-slug>` branch from the latest `origin/main`.
-  Every post-bootstrap delivery has one frozen GitHub issue and one feature PR.
-  Do not use stacked PRs. Parallel issues use separate worktrees.
+  Do not use stacked PRs. Parallel work uses separate worktrees.
 - Use English Conventional Commits and English PR text with Motivation, Changes,
-  Verification, and `Closes #<issue>`.
+  and Verification.
 - Agents may branch, commit, push feature branches, and create/update PRs.
-  Never merge, enable auto-merge, force-push, or write directly to `main`.
+  Never merge, enable auto-merge, force-push, write directly to `main`, or change
+  branch protection or rulesets.
 - habit squash-merges. Merged remote branches are deleted automatically.
-  Orchestration verifies completion on `origin/main` before safe local cleanup.
-- Request Codex with exactly `@codex review`. Record the actual review result;
-  a trigger comment is not completed review. Initialization requires independent
-  Acceptance even if Codex reports no P0/P1.
-- GitHub protects `main` with PR-only delivery and no force-push or deletion.
-  Merge methods are squash-only. No required checks or approval count are added
-  initially; keep existing CI and report its observed state without assuming success.
+  Verify the delivery on `origin/main` before safe local cleanup.
+- GitHub protects `main` with two active rulesets and no bypass actors. `main`: PR-only,
+  squash-only, no force-push or deletion. `agov main`: one approval, stale approvals
+  dismissed on push, and strict required checks `python` and `playground` from GitHub
+  Actions. Classic branch protection is off. Report observed CI and review state.
+- No Codex review is requested.
 
 ## Code Review Rules
 
 - Report a blocking finding only for a concrete P0/P1 introduced on a supported path.
   State trigger, impact, primary evidence, and safe path or exception.
-  Style, optional refactors, and stronger-than-contract tests are non-blocking.
-  Use `docs/agents/delivery.md` severity definitions; Acceptance confirms Codex findings.
+  Style, optional refactors, and stronger-than-requested tests are non-blocking.
+- P0: catastrophic, system-wide or broadly irreversible impact, such as widespread
+  unrecoverable data loss, a credential exposure enabling unauthorized access, or loss of
+  the primary product, with no containment before merge. P1: a concrete defect on a
+  supported path that breaks a core operation, corrupts canonical or persisted data, or
+  violates an established security or privacy boundary, with no acceptable workaround.
+  P2/P3 findings are non-blocking follow-up.
 - Flag consequential violations of question isolation or input integrity: sibling
   question leakage, forged delimiters, or silently dropped state content.
   Use `kev.model.encode`, `user_tokens`, and `admit`; an explicit truncation opt-in
@@ -78,7 +78,6 @@ Load only the rows triggered by the task.
 | --- | --- |
 | Issue operations | `docs/agents/issue-tracker.md` |
 | Triage and labels | `docs/agents/triage-labels.md` |
-| Planning, dispatch, handback, Acceptance, repair, parallel work | `docs/agents/delivery.md` |
 | Setup, build, tests, packaging, CI | `docs/agents/build.md` |
 | Terms, ownership, architectural decisions | `docs/agents/domain.md`, `CONTEXT.md`, `docs/adr/` |
 | Model, serving, training, data, calibration, or module changes | `docs/agents/kev-reference.md`, `.agents/skills/kev-verify/SKILL.md` |
@@ -95,5 +94,5 @@ Load only the rows triggered by the task.
   model-server process, listening port, mutable environment, and output directory.
 - Cloud work also allocates the confirmed account/app, study/run names, mutable volume
   paths, watcher/pull ownership, and spend budget. Existing leases remain mandatory.
-- Record allocations on the issue and handoff; store machine instances in `.local`.
+- Record allocations on the issue or PR; store machine instances in `.local`.
   An unallocated or already-owned resource blocks its use, not unrelated work.
