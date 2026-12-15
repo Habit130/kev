@@ -661,6 +661,3 @@ runs/r18-9b/*-trial-*/transfer/*
 # Machine-specific agent context.
 .local/*
 !.local/README.md
-
-# Private owner-machine session handoffs from the retired delivery process.
-docs/orchestration/handoffs/*.md
