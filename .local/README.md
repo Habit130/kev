@@ -8,6 +8,6 @@ Committed AGENTS and docs contain stable policy and path semantics. Credentials 
 belong in either location. An external knowledge path needs explicit authorization;
 recording a path alone does not grant access.
 
-Issue and handoff records allocate resource ownership. Local context identifies the
+Issues and PRs record resource ownership. Local context identifies the
 actual GPU/Metal device, processes, ports, environments, apps, volume paths, and cache
 locations when established. Do not copy another author's resource instances here.

@@ -5,8 +5,7 @@ description: Verify a Kev change has no regression and prepare an issue-scoped P
 
 # Verify and ship a Kev change
 
-Read root `AGENTS.md` and `docs/agents/delivery.md` for the frozen issue contract and
-authority. Execution verifies the affected paths; Orchestration writes governance only.
+Read root `AGENTS.md` for scope and authority, and verify the paths the change affects.
 Model downloads, servers, cloud jobs, and publication need explicit task authorization
 and resource allocation. A governance-only diff does not require model or training runs.
 
@@ -112,14 +111,14 @@ Modal with the real base (`kev-modal-study`), not here.
 
 ## 5. Ship
 
-- One frozen issue, feature branch from latest `origin/main`, PR, and active writer per
-  delivery. Parallel issues use separate worktrees, never stacked PRs.
+- One feature branch from latest `origin/main`, PR, and active writer per delivery.
+  Parallel work uses separate worktrees, never stacked PRs.
 - Write the English Conventional Commit title and body with `kev-pr-description`. Put
-  re-runnable commands, measured evidence, and the complete criterion matrix in Verification.
+  re-runnable commands, measured evidence, and a Pass/Fail per claimed result in Verification.
 - Use `thermonuclear-code-review` for structural review. It has caught dropped imports and
   doubled temperatures, but P2/P3 structure suggestions are non-blocking follow-up. Do not
-  broaden the frozen contract or spawn helpers without the session's delegation authority.
-- Request `@codex review`, record the actual result, and follow the conditional independent
-  Acceptance protocol. Leave issue and PR open; habit alone squash-merges. Never enable
+  broaden the scope or spawn helpers without the session's delegation authority.
+- `main` requires `python`, `playground`, and habit's approval. Record actual CI results.
+  Leave issue and PR open; habit alone squash-merges. Never enable
   auto-merge, force-push, or run an agent merge/rebase chain from an inherited example.
 - Never commit regenerated `runs/leaderboard.*` or frozen `evals/` files as part of a refactor.

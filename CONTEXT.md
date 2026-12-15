@@ -9,8 +9,8 @@ This goal does not require reproducing every upstream result.
 
 The repository owns the Python package, training/evaluation tools, local API server,
 playground, Space source, label-review tool, tests, and agent guidance as one context.
-The existing engineering and research system is retained. Work is delivered against
-frozen issues under the fork's governance, not an inherited unattended-session budget.
+The existing engineering and research system is retained. Work is delivered through
+reviewed PRs under the fork's governance, not an inherited unattended-session budget.
 
 ## Non-goals
 
@@ -60,7 +60,7 @@ live in `examples/local-inference/`; machine paths and receipts stay in ignored 
 | model session | The existing owned fixed-model runtime; its residency does not depend on whether a browser tab is open |
 | run history | Workbench-owned persisted run records in this checkout; not browser storage or a claim about business correctness |
 | selected model | The logical model chosen for a future run, distinct from the checkpoint identity actually resident in a model session |
-| Acceptance | A fresh, independent verification of the frozen delivery contract; avoid calling research confirmation Acceptance |
+| delivery verification | Evidence that a PR meets its stated requirements; avoid calling research confirmation delivery verification |
 | confirmation | A registered research candidate's test/locked-read stage; it does not approve a PR or authorize publication |
 
 Question isolation means a branch cannot read sibling questions. It does not mean option

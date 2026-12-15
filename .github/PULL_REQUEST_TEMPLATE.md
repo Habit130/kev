@@ -8,7 +8,7 @@
 
 ## Verification
 
-<!-- Record commands, actual output, exact head, and every criterion/evidence Pass/Fail.
-Include Codex's actual status. Leave the PR open for habit's squash merge. -->
+<!-- Record commands, actual output, exact head, and a Pass/Fail for every claimed result.
+Include the actual CI status. Leave the PR open for habit's approval and squash merge. -->
 
-Closes #<!-- issue -->
+<!-- When an issue exists: Closes #<issue> -->

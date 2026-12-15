@@ -15,6 +15,6 @@ Space source, and label-review tool do not establish separate domain ownership c
   habit's present authorization or account resources.
 
 Use the glossary's canonical terms in tickets, hypotheses, tests, and explanations.
-In particular, delivery Acceptance and research confirmation are not interchangeable.
-Flag conflicts with an accepted ADR or frozen contract instead of silently overriding it.
+In particular, delivery verification and research confirmation are not interchangeable.
+Flag conflicts with an accepted ADR or issue requirement instead of silently overriding it.
 Unknown non-blocking domain detail stays omitted until it is established.

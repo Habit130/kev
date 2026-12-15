@@ -1,17 +1,18 @@
 # Build and verification
 
 Commands below come from `pyproject.toml`, lockfiles, package scripts, existing tests,
-and `.github/workflows/ci.yml`. Choose the paths the frozen issue actually changes.
+and `.github/workflows/ci.yml`. Choose the paths the change actually touches.
 Governance-only work does not justify downloading models or launching a GPU job.
 
 ## Required order
 
-1. Governance-only delivery: `python3 scripts/verify_governance.py`, then `git diff --check`.
-   Reread GitHub settings and exact PR head when the issue changes host state.
+1. Documentation or governance-only delivery: `git diff --check`, then `git grep` for
+   references to anything the change removes. Reread GitHub settings and the exact PR head
+   when the change depends on host state.
 2. Python implementation: synchronize the project environment, run the fast suites,
    then affected weight-backed, serving, or old/new parity checks from `kev-verify`.
 3. Playground: read `playground/AGENTS.md`, install from its lockfile, lint, generate
-   Next types, then typecheck. Run a build or browser verification when the issue needs it.
+   Next types, then typecheck. Run a build or browser verification when the change needs it.
 4. Label-review tool: install from its own lockfile, then use its combined typecheck/build.
 
 Before downloading inputs, starting a model server, or using GPU/cloud resources, confirm
@@ -77,11 +78,13 @@ relevant skills. They are not baseline checks to run for every delivery.
 
 ## CI and affected paths
 
-The existing workflow runs `python` and `playground`. It synchronizes Python before fast
-tests, and runs playground `npm ci`, lint, Next type generation, and TypeScript typecheck.
-Those names were verified on upstream main at the initialization baseline. This fork had
-no workflow-run history at reconnaissance. No required checks are configured initially;
-record actual PR results and do not assume CI ran or passed.
+The workflow runs `python` and `playground` on pull requests, pushes to `main`, and manual
+`workflow_dispatch`. It synchronizes Python before fast tests, and runs playground `npm ci`,
+lint, Next type generation, and TypeScript typecheck. Both are strict required checks on
+`main` (ruleset `agov main`, GitHub Actions app 15368), so a PR must pass them on a head
+that is up to date with `main`. The fast suites download the tokenizer from the Hub;
+offline, the two tokenizer-backed isolation tests in `tests/test_unit.py` error.
+Record actual PR results and do not assume CI ran or passed.
 
 Model/loader/trainer/scoring changes need the existing affected-path parity evidence.
 Round reproduction may skip reads absent from this checkout; record skips. Private or
@@ -96,5 +99,4 @@ current availability. Space vendoring/publication needs a separately authorized 
 
 At initialization, `uv`, project Python/frontend environments, `qmd`, and browser tooling
 were absent. Record current machine details and later provisioning in ignored local context.
-The stdlib governance validator requires no package installation. Product suites were not
-run for this documentation-only initialization; they are not reported as passing.
+Product suites were not run for that documentation-only initialization.
