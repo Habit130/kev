@@ -1,7 +1,9 @@
 """A controlled loopback runtime for consumer-session process tests; never loads model weights."""
 
 import argparse
+import hmac
 import json
+import os
 import socket
 import threading
 import time
@@ -53,7 +55,16 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(encoded)
 
+    def _authorized(self):
+        """Like kev.serve: with KEV_API_KEY in its environment, every /v1 request needs that bearer key."""
+        key = os.environ.get("KEV_API_KEY")
+        if not key or not self.path.startswith("/v1"):
+            return True
+        return hmac.compare_digest(self.headers.get("Authorization", ""), f"Bearer {key}")
+
     def do_GET(self):
+        if not self._authorized():
+            return self._json(401, {"detail": "missing or invalid API key"})
         if self.path != "/v1/models":
             return self._json(404, {"detail": "not found"})
         self._json(200, self.server.models)
@@ -71,6 +82,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/__test/shutdown":
             threading.Thread(target=self.server.shutdown, daemon=True).start()
             return self._json(200, {"state": "closing"})
+        if not self._authorized():
+            return self._json(401, {"detail": "missing or invalid API key"})
         if self.path != "/v1/systemone":
             return self._json(404, {"detail": "not found"})
         request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))

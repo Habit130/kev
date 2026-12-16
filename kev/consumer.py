@@ -1,6 +1,16 @@
-"""Project-owned task configuration and on-demand local inference sessions."""
+"""Project-owned task configuration and on-demand local inference sessions.
+
+One managed runtime at a time serves the machine: `open` starts it on the fixed loopback endpoint
+http://127.0.0.1:8009 (KEV_RUNTIME_PORT overrides; 0 picks a free port) and it requires
+`Authorization: Bearer <key>` on /v1/*. The key is generated once into the ignored
+.local/consumer-runtime/api-key (0600) and handed to the server through its environment, never argv.
+`endpoint` reports the running runtime, its live identity and the key file, so any local program can call
+/v1/systemone directly. This module imports neither torch nor the model stack at import time: only
+`validate` and `open`, which resolve artifacts, load kev.local.
+"""
 
 import argparse
+import errno
 import fcntl
 import hashlib
 import http.client
@@ -8,6 +18,7 @@ import json
 import os
 import secrets
 import socket
+import stat
 import sys
 import subprocess
 import time
@@ -18,8 +29,6 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from .api import SystemOneRequest
-from .checkpoint import Checkpoint
-from .local import MODE_ENV, LocalConfigError, load_registry, require_artifact, resolved_meta
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT_SCHEMA = "kev-project-tasks/1"
@@ -31,9 +40,13 @@ QUESTION_KEYS = {
     "noul": {"type", "instructions", "criteria"},
     "score": {"type", "instructions", "criteria"},
 }
+MODE_ENV = "KEV_LOCAL_INFERENCE_CONFIG"   # same name as kev.local.MODE_ENV, kept here so the CLI does not import the model stack
 RUNTIME_ROOT = ROOT / ".local" / "consumer-runtime"
 SLOT_LOCK = RUNTIME_ROOT / "slot.lock"
 OWNER_FILE = RUNTIME_ROOT / "owner.json"
+KEY_FILE = RUNTIME_ROOT / "api-key"
+PORT_ENV = "KEV_RUNTIME_PORT"
+DEFAULT_PORT = 8009
 STARTUP_TIMEOUT = 300.0
 SHUTDOWN_TIMEOUT = 15.0
 POLL_INTERVAL = 0.1
@@ -128,6 +141,8 @@ def _preflight(config_path, registry_path=None):
     """Validate project tasks and resolve the selected local artifacts without loading model weights."""
     path, raw, body, model_id, tasks = _read_project_config(config_path)
     registry_file = _registry_path(registry_path)
+    from .local import LocalConfigError, load_registry
+
     try:
         registry = load_registry(registry_file)
     except LocalConfigError as exc:
@@ -219,11 +234,112 @@ def _read_json(path):
         return None
 
 
-def _acquire_slot(*, required=True):
+def _runtime_root():
     if RUNTIME_ROOT.is_symlink():
         raise ConsumerError("unavailable_environment", "Kev runtime metadata directory may not be a symlink")
     try:
         RUNTIME_ROOT.mkdir(parents=True, mode=0o700, exist_ok=True)
+    except OSError as exc:
+        raise ConsumerError("unavailable_environment", f"cannot create the runtime metadata directory: {exc.strerror}") from None
+    return RUNTIME_ROOT
+
+
+def _read_key():
+    """The runtime's API key, or None when none has been generated. A key file that is not a private regular file of
+    this user is refused rather than trusted."""
+    try:
+        fd = os.open(KEY_FILE, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    except FileNotFoundError:
+        return None
+    except OSError as exc:
+        raise ConsumerError("unavailable_environment", f"the runtime API key file cannot be opened: {exc.strerror}") from None
+    with os.fdopen(fd, "r", encoding="utf-8") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+            raise ConsumerError("unavailable_environment", f"{KEY_FILE} must be a regular file readable only by its owner (0600)")
+        key = stream.read().strip()
+    if not key or any(ch.isspace() for ch in key):
+        raise ConsumerError("unavailable_environment", f"{KEY_FILE} does not hold a valid API key")
+    return key
+
+
+def _api_key():
+    """The runtime's API key, generated once (0600) on first use and kept across sessions, so a local client
+    configured with it keeps working after the model is reloaded."""
+    key = _read_key()
+    if key is not None:
+        return key
+    _runtime_root()
+    temp = KEY_FILE.with_name(f".{KEY_FILE.name}.{uuid.uuid4().hex}.partial")
+    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            stream.write(secrets.token_urlsafe(32) + "\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        try:
+            os.link(temp, KEY_FILE)   # never replaces a key another process wrote first
+        except FileExistsError:
+            pass
+    finally:
+        temp.unlink(missing_ok=True)
+    key = _read_key()
+    if key is None:
+        raise ConsumerError("unavailable_environment", "the runtime API key could not be created")
+    return key
+
+
+def _runtime_port():
+    raw = os.environ.get(PORT_ENV)
+    if raw is None or raw == "":
+        return DEFAULT_PORT
+    try:
+        port = int(raw)
+    except ValueError:
+        port = -1
+    if not 0 <= port <= 65535:
+        raise ConsumerError("invalid_input", f"{PORT_ENV} must be a TCP port number (0 picks a free port)")
+    return port
+
+
+def _port_answers(port):
+    probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    probe.settimeout(0.5)
+    try:
+        return probe.connect_ex(("127.0.0.1", port)) == 0
+    finally:
+        probe.close()
+
+
+def _bind_runtime_socket(port):
+    """A listening loopback socket on `port`, or `occupied_port`. Anything that answers on 127.0.0.1:port (a manual
+    kev.serve, or another process's wildcard listener, which SO_REUSEADDR would otherwise let this socket shadow on
+    macOS) is reported and left alone. SO_REUSEADDR is still needed: a runtime that just closed leaves its port in
+    TIME_WAIT for about 30 s, and Stop followed by Load must not fail on that. A second listener on exactly
+    127.0.0.1:port is refused by the kernel even with it (that would take SO_REUSEPORT)."""
+    occupied = ConsumerError(
+        "occupied_port",
+        f"127.0.0.1:{port} is already in use by another process; it was not touched. Stop that server "
+        f"(for example a manual kev.serve) or set {PORT_ENV} to another port, then open again",
+    )
+    if port and _port_answers(port):
+        raise occupied
+    server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        server_socket.bind(("127.0.0.1", port))
+        server_socket.listen()
+    except OSError as exc:
+        server_socket.close()
+        if exc.errno == errno.EADDRINUSE:
+            raise occupied from None
+        raise
+    return server_socket
+
+
+def _acquire_slot(*, required=True):
+    _runtime_root()
+    try:
         flags = os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
         fd = os.open(SLOT_LOCK, flags, 0o600)
     except OSError as exc:
@@ -291,7 +407,7 @@ def _server_command(registry_path, model_id, fd, port, owner_token, session_reco
     ]
 
 
-def _runtime_environment(registry_path, session_dir):
+def _runtime_environment(registry_path, session_dir, api_key):
     keep = (
         "PATH",
         "HOME",
@@ -330,6 +446,7 @@ def _runtime_environment(registry_path, session_dir):
             "XDG_CACHE_HOME": str(xdg),
             "TORCH_HOME": str(cache / "torch"),
             "TMPDIR": str(tmp),
+            "KEV_API_KEY": api_key,   # the environment, not argv: ps shows every process's arguments
         }
     )
     return env
@@ -375,6 +492,7 @@ def _process_info(process_record, session_record):
 
 
 def _http_json(endpoint, method, path, body=None, headers=None, timeout=1.0):
+    """One JSON request to a managed loopback runtime; /v1 requests carry the runtime's API key when one exists."""
     from urllib.parse import urlsplit
 
     try:
@@ -388,6 +506,10 @@ def _http_json(endpoint, method, path, body=None, headers=None, timeout=1.0):
     try:
         encoded = None if body is None else json.dumps(body, ensure_ascii=False).encode("utf-8")
         request_headers = dict(headers or {})
+        if path.startswith("/v1"):
+            key = _read_key()
+            if key is not None:
+                request_headers["Authorization"] = f"Bearer {key}"
         if encoded is not None:
             request_headers["Content-Type"] = "application/json"
         connection.request(method, path, body=encoded, headers=request_headers)
@@ -474,6 +596,7 @@ def _open_result(record_path, session):
         "state": session["state"],
         "endpoint": session.get("endpoint"),
         "identity": session.get("identity"),
+        "api_key_file": str(KEY_FILE),
     }
 
 
@@ -483,6 +606,8 @@ def open_session(config_path, registry_path=None):
     project_root = path.parent.resolve(strict=True)
     session_id = uuid.uuid4().hex
     owner_token = secrets.token_hex(24)
+    port = _runtime_port()
+    api_key = _api_key()
     slot_fd = _acquire_slot()
     session_dir = None
     record_path = None
@@ -512,9 +637,7 @@ def open_session(config_path, registry_path=None):
             "runtime_log": str(log_path),
         }
         _write_json_atomic(record_path, session)
-        server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        server_socket.bind(("127.0.0.1", 0))
-        server_socket.listen()
+        server_socket = _bind_runtime_socket(port)
         port = server_socket.getsockname()[1]
         session["endpoint"] = f"http://127.0.0.1:{port}"
         owner = _owner_document(session)
@@ -522,7 +645,7 @@ def open_session(config_path, registry_path=None):
         _write_json_atomic(record_path, session)
 
         command = _server_command(registry_file, model_id, server_socket.fileno(), port, owner_token, record_path)
-        env = _runtime_environment(registry_file, session_dir)
+        env = _runtime_environment(registry_file, session_dir, api_key)
         log_fd = os.open(log_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         log_stream = os.fdopen(log_fd, "ab")
         process = _spawn_server(command, env, server_socket.fileno(), slot_fd, project_root, log_stream)
@@ -644,7 +767,47 @@ def _status_result(path, session, state):
         "state": state,
         "endpoint": session.get("endpoint"),
         "identity": session.get("identity"),
+        "api_key_file": str(KEY_FILE),
     }
+
+
+def _owner_alive(owner):
+    """Whether the process an owner record names is still that runtime: same PID start time and its owner token in
+    its command line. Never signals anything."""
+    try:
+        pid = int(owner["pid"])
+        token = owner["owner_token"]
+        started_at = owner.get("process_started_at")
+    except (KeyError, TypeError, ValueError):
+        return False
+    if not isinstance(token, str) or not token:
+        return False
+    start = subprocess.run(["/bin/ps", "-p", str(pid), "-o", "lstart="], capture_output=True, text=True)
+    command = subprocess.run(["/bin/ps", "-p", str(pid), "-o", "command="], capture_output=True, text=True)
+    if start.returncode != 0 or command.returncode != 0:
+        return False
+    if started_at is not None and start.stdout.strip() != started_at:
+        return False
+    return f"--owner-token={token}" in command.stdout
+
+
+def runtime_endpoint():
+    """Where the machine's managed runtime answers, for any local client: endpoint, model, live identity and the API
+    key file. Read-only: it takes no lock, so it never makes a concurrent `open` report busy."""
+    result = {"state": "unloaded", "endpoint": None, "model_id": None, "identity": None,
+              "auth": "bearer", "api_key_file": str(KEY_FILE)}
+    owner = _read_json(OWNER_FILE)
+    if not isinstance(owner, dict) or owner.get("schema") != "kev-consumer-runtime/1" or not _owner_alive(owner):
+        return result
+    result.update(endpoint=owner.get("endpoint"), model_id=owner.get("model_id"), state=owner.get("state"))
+    if owner.get("state") != "ready":
+        return result
+    identity = _runtime_identity(owner.get("endpoint"))
+    if identity is None or identity.get("model_id") != owner.get("model_id"):
+        result["state"] = "unavailable"
+        return result
+    result["identity"] = identity
+    return result
 
 
 def _live_identity(session, path):
@@ -876,6 +1039,7 @@ def _parser():
     for command in ("status", "close"):
         command_parser = commands.add_parser(command)
         command_parser.add_argument("--session", required=True)
+    commands.add_parser("endpoint")
     return parser
 
 
@@ -892,6 +1056,8 @@ def main(argv=None):
             result = status_session(args.session)
         elif args.command == "close":
             result = close_session(args.session)
+        elif args.command == "endpoint":
+            result = runtime_endpoint()
         else:
             raise ConsumerError("invalid_input", f"unsupported command {args.command!r}")
     except ConsumerError as exc:

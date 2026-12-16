@@ -17,6 +17,7 @@ const summaries: Record<string, Copy> = {
   invalid_json: "Invalid input. Check the JSON, questions or configuration and try again.",
   storage_error: "Could not save or read local data. Check project storage and retry; success has not been recorded.",
   busy: "The model slot is busy. Wait for the current run or close it in its owning project, then retry.",
+  occupied_port: "Another process already uses the Kev runtime port 127.0.0.1:8009. Stop it (for example a manual kev.serve), then load again.",
   model_not_ready: "The model is not ready. Load a model before running.",
   model_mismatch: "The selected model is not resident. Switch explicitly before running.",
   failed_startup: "Model startup failed. Check status and recover the owned session before retrying.",

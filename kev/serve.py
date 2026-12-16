@@ -12,7 +12,9 @@ client can check what is really loaded instead of trusting the alias. Legacy sta
 directory, through the HF cache) is unchanged when `--config`/`--task` are not given.
 
 TypeSafe-compatible: POST /v1/systemone, GET /v1/models, the `x-typesafe-request-id` response header, and bearer auth
-when KEV_API_KEY is set (unset = open server, the local default). Demo extras: POST /v1/systemone/permute (one Choice
+when KEV_API_KEY is set (unset = open server, allowed only on a loopback --host; any other interface needs a key).
+Browsers may call it cross-origin only from loopback pages (http(s)://127.0.0.1, localhost or [::1], any port);
+KEV_CORS_ORIGINS="https://a.example,https://b.example" replaces that list (`*` allows every origin). Demo extras: POST /v1/systemone/permute (one Choice
 under several option orders) and POST /v1/systemone/separate (each question in its own pass, for the packed-vs-separate
 comparison). KEV_PREFIX_CACHE / KEV_PREFIX_MIN_TOKENS / KEV_PREFIX_MAX_TOKENS size the state-prefix cache; KEV_DATE_FACTS=1 opts into the
 date preprocessing (api.with_date_facts). A state over kev.model.SERVE_MAX_STATE tokens is refused with a 422 (kev.model.admit);
@@ -43,6 +45,9 @@ DATE_FACTS = os.environ.get("KEV_DATE_FACTS", "0") == "1"
 TRUNCATE_STATES = os.environ.get("KEV_TRUNCATE_STATES", "0") == "1"    # unset = a state over SERVE_MAX_STATE tokens gets a 422; 1 = read its first SERVE_MAX_STATE tokens, and every response says whether it did (truncated, usage.state_tokens / state_tokens_used)
 API_KEY = os.environ.get("KEV_API_KEY")                                  # unset = open server; set = require Authorization: Bearer <key>, as the TypeSafe clients always send
 MAX_BATCH = 64                                                           # requests the model thread takes at once (kev.cuda_graphs splits them to fit its buffers)
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+LOOPBACK_ORIGINS = r"^https?://(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$"   # a page on this machine; any other web page may not read answers
+CORS_ORIGINS = os.environ.get("KEV_CORS_ORIGINS")                        # comma-separated origins that replace LOOPBACK_ORIGINS
 MODEL_NAMES = ("kev-latest", "jev-latest")                               # both names serve this checkpoint; jev-latest is the TypeSafe SDK default model, so an unconfigured client works
 
 
@@ -238,15 +243,25 @@ def prepare(req):
     return req.model_copy(update={"state": with_date_facts(req.state)}) if DATE_FACTS else req
 
 
+def cors_options(origins=CORS_ORIGINS):
+    """Who may read responses from a browser page: loopback pages only, unless KEV_CORS_ORIGINS names others. A server
+    without a key used to answer every origin, so any page the user visited could post to it and read the answers."""
+    common = dict(allow_methods=["*"], allow_headers=["*"], expose_headers=["x-typesafe-request-id", "server-timing"])
+    if origins:
+        return {"allow_origins": [o.strip() for o in origins.split(",") if o.strip()], **common}
+    return {"allow_origin_regex": LOOPBACK_ORIGINS, **common}
+
+
 app = FastAPI(title="kev")
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"], expose_headers=["x-typesafe-request-id", "server-timing"])
+app.add_middleware(CORSMiddleware, **cors_options())
 
 
 @app.middleware("http")
 async def typesafe(request, call_next):
     """Bearer auth (when API_KEY is set) and the request id every TypeSafe client reads off the response."""
     started = time.perf_counter()
-    if API_KEY and request.url.path.startswith("/v1") and not hmac.compare_digest(request.headers.get("authorization", ""), f"Bearer {API_KEY}"):
+    preflight = request.method == "OPTIONS" and "access-control-request-method" in request.headers   # browsers never send credentials on it; CORSMiddleware answers it
+    if API_KEY and not preflight and request.url.path.startswith("/v1") and not hmac.compare_digest(request.headers.get("authorization", ""), f"Bearer {API_KEY}"):
         resp = JSONResponse({"detail": "missing or invalid API key; send Authorization: Bearer <KEV_API_KEY>"}, 401, {"www-authenticate": "Bearer"})
     else:
         resp = await call_next(request)
@@ -356,6 +371,9 @@ def main(argv=None):
     ap.add_argument("--owner-token", default=None, help=argparse.SUPPRESS)
     ap.add_argument("--session-record", default=None, help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
+    if a.host not in LOOPBACK_HOSTS and not API_KEY:
+        ap.error(f"--host {a.host} serves beyond this machine; set KEV_API_KEY so /v1/* requires a bearer key "
+                 "(an open server is allowed only on 127.0.0.1, localhost or ::1)")
     if a.model_id is not None:
         if not a.config or a.task:
             ap.error("managed model serving needs --config and --model-id without --task")

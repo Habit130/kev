@@ -4,6 +4,7 @@ import { promisify } from "node:util";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { WorkbenchError } from "@/lib/workbench/errors";
+import { runtimeAuthHeaders } from "@/lib/kev-runtime";
 import { withWorkbenchLock } from "@/lib/workbench/lock";
 import {
   absoluteSessionPath,
@@ -86,6 +87,8 @@ function safeConsumerMessage(category: string): string {
   switch (category) {
     case "busy":
       return "Another Kev project currently owns the model slot. It was left untouched; close it in that project, then retry.";
+    case "occupied_port":
+      return "Another process already listens on the Kev runtime port 127.0.0.1:8009 (for example a manual kev.serve). It was left untouched; stop it, then retry.";
     case "unavailable_environment":
       return "Kev's local Python or model prerequisites are unavailable. Check the local inference setup guide.";
     case "unknown_model":
@@ -457,7 +460,7 @@ async function openOwnedSession(modelId: ModelId): Promise<void> {
       }
     }
     const category = error instanceof ConsumerFailure ? error.category : "failed_startup";
-    throw new WorkbenchError(safeConsumerMessage(category), category, category === "busy" ? 409 : 503);
+    throw new WorkbenchError(safeConsumerMessage(category), category, category === "busy" || category === "occupied_port" ? 409 : 503);
   }
 }
 
@@ -580,7 +583,7 @@ export async function runSystemOne(
   try {
     response = await fetch(`${runtime.endpoint}/v1/systemone`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...runtimeAuthHeaders() },
       cache: "no-store",
       signal: AbortSignal.timeout(SYSTEM_ONE_TIMEOUT_MS),
       body: stringifyJson({ state, model: modelId, questions } as unknown as JsonValue),

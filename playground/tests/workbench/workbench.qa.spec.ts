@@ -393,7 +393,7 @@ test("LANGUAGE and TOOLS: bilingual chrome, preserved data, synthetic Classic an
   await page.screenshot({ path: path.join(evidence, "qa-language-zh-run.png"), fullPage: true });
 
   await page.goto("/classic");
-  await expect(page.getByText("独立的兼容本地 Kev 后端")).toBeVisible();
+  await expect(page.getByText("工作台加载的同一个本地 Kev 运行时")).toBeVisible();
   await expect(page.getByRole("heading", { name: "输入类型化问题，输出概率，一次前向计算。" })).toBeVisible();
   const classicDraft = await page.locator("#state").inputValue();
   await page.getByRole("button", { name: "English", exact: true }).click();
