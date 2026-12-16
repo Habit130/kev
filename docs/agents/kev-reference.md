@@ -472,6 +472,10 @@ runs / the endpoint / the volumes. Tests: `tests/test_skill_scripts.py`.
 
 ## Instruction migration record
 
+Historical: this table records how the 2026 fork initialization (#2) redistributed the
+upstream instructions. Its delivery templates, handoffs and Acceptance process were retired
+in #21; root `AGENTS.md` and agov now own delivery. Do not read the table as current workflow.
+
 The initialization baseline is commit `84847f0a883d900f7de5b7a57eaa341ca7f9a6b4`.
 Read its original instructions with `git show 84847f0a883d900f7de5b7a57eaa341ca7f9a6b4:AGENTS.md`.
 
