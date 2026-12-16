@@ -33,7 +33,7 @@ Repository workflow overrides inherited skill examples. Technical detail is load
 
 ## agov
 
-- The main checkout is pinned to agov 0.6.0. Keep registration and state outside
+- Use the main checkout’s approved agov pin. Keep registration and state outside
   the repository. Run `agov inspect --json` at the registered root. Check `tool`
   for the project pin and `entryTool` for the shared default. If registration or
   identity checks fail, stop and consult habit before recovery or a version switch.
