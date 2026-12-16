@@ -567,7 +567,7 @@ function WorkbenchContent({ locale, setLocale }: { locale: Locale; setLocale: (l
               <Link href="/classic" className="block underline">{t("Classic Playground")}</Link>
               <p>{t("Chess turns each legal move into a Choice question and asks the same kind of local model to choose.")}</p>
               <Link href="/chess" className="block underline">{t("Chess")}</Link>
-              <p>{t("Both use a separate compatible local Kev backend (KEV_API, default http://127.0.0.1:8009). A loaded workbench model does not configure them. They are not cloud-only, and this workbench does not claim tested Jev compatibility.")}</p>
+              <p>{t("Both call the same local Kev runtime the workbench loads (127.0.0.1:8009; KEV_API overrides it), with its access key added server-side. Load a model here first. They are not cloud-only, and this workbench does not claim tested Jev compatibility.")}</p>
             </div>
           </details>
           <p className="mt-6 text-sm leading-6 text-muted-foreground">{t("Probabilities and scores are model outputs, not guarantees of business accuracy.")}</p>

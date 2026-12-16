@@ -177,6 +177,11 @@ Legacy startup is unchanged when `--config`/`--task` are absent:
 `--run` and `--config`/`--task` are mutually exclusive: a configured server takes its checkpoint from
 the task.
 
+A manual `kev.serve` is open (no key) unless `KEV_API_KEY` is set, and only on a loopback `--host`:
+any other interface is refused at startup without a key. Browser pages may read its responses only
+from loopback origins; `KEV_CORS_ORIGINS` (comma-separated, `*` for any) replaces that list. It also
+occupies 8009 if started there, so stop it before opening the managed runtime.
+
 ## Project-owned task sessions
 
 For another project, use the separate `kev-project-tasks/1` configuration and the repository-local
@@ -196,7 +201,37 @@ model, snapshots the questions, reports its actual local identity only after rea
 its record/log under the consumer project's `.local/kev/` directory. Status and close use that record
 even after the source config changes or disappears. The managed launcher owns its loopback endpoint,
 process identity, exclusive startup slot, offline cache, and bounded close behavior; consumers do not
-choose ports or signal PIDs. It never downloads, falls back, or silently truncates. For task examples,
+signal PIDs. It never downloads, falls back, or silently truncates.
+
+## One machine runtime, reachable over HTTP
+
+The managed runtime is the machine's single resident model. Whoever opens it (a project's `bin/kev
+open`, or **Load** in the workbench) serves it at the fixed loopback endpoint
+`http://127.0.0.1:8009`, and every local program can call it there with the System One API:
+
+```sh
+"$KEV" endpoint            # {"state":"ready","endpoint":"http://127.0.0.1:8009","model_id":...,"api_key_file":...}
+KEY=$(cat "$(dirname "$KEV")/../.local/consumer-runtime/api-key")
+curl -s http://127.0.0.1:8009/v1/systemone \
+  -H "Authorization: Bearer $KEY" -H 'content-type: application/json' \
+  -d '{"state":"Synthetic: my parcel is late.","questions":{"late":{"type":"noul","instructions":"Is the delivery late?"}}}'
+```
+
+- **Access key.** `/v1/*` requires `Authorization: Bearer <key>`. The key is generated once into the
+  ignored `.local/consumer-runtime/api-key` (mode 0600) and kept across reloads, so a client configured
+  with it keeps working; delete the file while no runtime is open to rotate it. The server receives it
+  through its environment, never its command line, and no command prints it.
+- **Discovery.** `bin/kev endpoint` reports `ready`, `starting`, `closing`, `unavailable` or
+  `unloaded`, the endpoint, the model id and its live identity from `/v1/models`, and the key file. It
+  takes no lock, so it never makes a concurrent `open` report `busy`.
+- **Port.** `KEV_RUNTIME_PORT` overrides 8009 for `open` (`0` picks a free port). A port another
+  process answers on is reported as `occupied_port` and left alone, for example a manual `kev.serve`
+  on 8009: stop it first. A port held only by the previous runtime's closing connections is reused.
+- **One model.** The runtime keeps the model it was opened with. A second `open`, from any project,
+  returns `busy` until the owner closes it; HTTP clients need no session of their own.
+- **Browsers.** Only pages on `127.0.0.1`, `localhost` or `[::1]` may read responses cross-origin, and
+  they still need the key. The playground's Classic and Chess pages call the runtime through a
+  same-origin server route that adds the key. For task examples,
 safe cleanup, structured errors, recovery, and model limitations, see the
 [`consumer-agent guide`](consumer-agent-guide.md) and
 [`consumer task template`](../examples/consumer/kev-tasks.example.json).

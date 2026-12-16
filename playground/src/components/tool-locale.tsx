@@ -70,7 +70,7 @@ function ToolChrome({ locale, setLocale, title }: { locale: Locale; setLocale: (
         <LanguageSwitch locale={locale} saving={saving} onChange={(value) => void updateLocale(value)} />
       </div>
       {error && <div role="alert" className="rounded-lg border border-destructive bg-error-surface p-3 text-sm text-destructive"><WorkbenchErrorMessage error={error} /></div>}
-      <p className="break-words text-sm leading-6 text-muted-foreground" aria-label={t("Separate local backend")}>{t("This page uses a separate compatible local Kev backend (KEV_API, default http://127.0.0.1:8009). Loading a workbench model does not configure it. This is not a cloud-only tool, and Jev compatibility is not claimed or tested here.")}</p>
+      <p className="break-words text-sm leading-6 text-muted-foreground" aria-label={t("Shared local runtime")}>{t("This page calls the same local Kev runtime the workbench loads (127.0.0.1:8009; KEV_API overrides it), with its access key added server-side. Load a model in the workbench first. This is not a cloud-only tool, and Jev compatibility is not claimed or tested here.")}</p>
     </div>
   );
 }

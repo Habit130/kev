@@ -357,6 +357,8 @@ async function runApiCompatibilitySuite(modelId: ModelId, endpoint: string, evid
     TRANSFORMERS_OFFLINE: "1",
     PYTHONNOUSERSITE: "1",
     KEV_BASE_URL: endpoint,
+    // The managed runtime requires its bearer key on /v1/*.
+    KEV_API_KEY: readFileSync(path.join(PROJECT_ROOT, ".local", "consumer-runtime", "api-key"), "utf8").trim(),
   };
   let exitCode = 0;
   let stdout = "";

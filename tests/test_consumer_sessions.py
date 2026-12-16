@@ -14,6 +14,13 @@ BASE_REVISION = "dc7cdfe2ee4154fa7e30f5b51ca41bfa40174e68"
 CONSUMER_REGISTRY = os.environ.get("KEV_LOCAL_INFERENCE_CONFIG")
 
 
+@pytest.fixture(autouse=True)
+def _free_runtime_port(monkeypatch):
+    """Stub runtimes take a free port, so these tests pass while a real runtime holds 8009 (the fixed default is
+    covered in test_runtime_endpoint.py)."""
+    monkeypatch.setenv("KEV_RUNTIME_PORT", "0")
+
+
 def _artifact(root, kind, name):
     from kev.checkpoint import Meta, write_meta
 

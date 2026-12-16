@@ -41,15 +41,16 @@ Run from repository root unless the directory column says otherwise.
 | Fast Python suites | root | command below | No weights or server; tokenizer download may be needed |
 | Model parity | root | `uv run --extra serve python -m pytest tests/test_model.py -q` | Checkpoint, base downloads, and affected-path authorization |
 | MLX parity | root | `uv run --extra serve python -m pytest tests/test_mlx.py -q` | Apple Silicon, public weights, isolated model workload |
-| Local server | root | `uv run --extra serve python -m kev.serve --run jaredpalmer/kev-0.8b --port 8009` | Public small-model starting point; downloads and port allocation required |
-| API tests | root | `KEV_BASE_URL=http://127.0.0.1:8009 uv run --extra serve python -m pytest tests/test_api.py -q` | Server must already be ready; tests use the official SDK |
+| Managed local runtime | root | `bin/kev open --config <project kev-tasks.json>`, then `bin/kev endpoint` | Registered local weights only; serves `127.0.0.1:8009` with the key in `.local/consumer-runtime/api-key`; close it when done (`docs/local-inference.md`) |
+| Local server | root | `uv run --extra serve python -m kev.serve --run jaredpalmer/kev-0.8b --port 8009` | Public small-model starting point; downloads and port allocation required; occupies the managed runtime's port |
+| API tests | root | `KEV_BASE_URL=http://127.0.0.1:8009 KEV_API_KEY="$(cat .local/consumer-runtime/api-key)" uv run --extra serve python -m pytest tests/test_api.py -q` | Server must already be ready; tests use the official SDK; omit `KEV_API_KEY` for an open manual `kev.serve` |
 | Training smoke | root | `uv run python -m kev.train --n_per_source 40 --accum 4 --out runs/smoke` | Historical estimate about one minute; downloads/training/output authorization required |
 | Playground dependencies | playground | `npm ci` | Existing package-lock; not a global install |
 | Playground lint | playground | `npm run lint` | Existing ESLint/React Compiler rules |
 | Next type generation | playground | `npx --no-install next typegen` | Local locked Next package, after dependency setup |
 | Playground typecheck | playground | `npx --no-install tsc --noEmit -p .` | Run after Next type generation |
 | Playground build | playground | `npm run build` | `next build`; not currently a CI check |
-| Playground development | playground | `npm run dev -- -p 3001` | Allocated port; proxy uses `KEV_API`, default local port 8009 |
+| Playground development | playground | `npm run dev -- -p 3001` | Allocated port; the `/kev` route calls `KEV_API` (default `127.0.0.1:8009`) with the runtime key |
 | Review-tool dependencies | tools/review | `npm ci` | Separate package-lock |
 | Review-tool build | tools/review | `npm run build` | `tsc -p .` followed by `vite build` |
 | Space syntax | root | `python3 -m py_compile space/app.py` | Syntax only, not live deployment verification |
@@ -58,6 +59,12 @@ Fast suites, matching CI's test selection:
 
 ```bash
 uv run --extra serve python -m pytest tests/test_unit.py tests/test_research.py tests/test_generators.py tests/test_conventions.py tests/test_documents_tools.py tests/test_hard_v1.py tests/test_devtools_v1.py tests/test_breadth_v1.py tests/test_rounds.py tests/test_skill_scripts.py -q
+```
+
+Runtime and session suites (no weights; a stub runtime on a free port; not yet in CI):
+
+```bash
+uv run --extra serve python -m pytest tests/test_runtime_endpoint.py tests/test_consumer_sessions.py tests/test_local_inference.py -q -k 'not integration'
 ```
 
 Offline optional private inputs: `kev.suite.load_split` and

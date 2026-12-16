@@ -59,8 +59,27 @@ trap - EXIT HUP INT TERM
 `validate` checks the project configuration, registered model, and local
 prerequisites without loading weight tensors or starting a process. `open`
 returns JSON only after its owned loopback server is ready and reports the actual
-checkpoint/base identity, pins, backend, and dtype. An optional `--registry`
-override is available to `validate` and `open`; it is normally unnecessary.
+checkpoint/base identity, pins, backend, dtype, endpoint (`http://127.0.0.1:8009`
+by default) and API key file. An optional `--registry` override is available to
+`validate` and `open`; it is normally unnecessary.
+
+## Call the running runtime over HTTP
+
+A program that does not want a session of its own can call whichever runtime is
+already open on this machine (for example the one the workbench loaded):
+
+```sh
+"$KEV" endpoint   # state, endpoint, model_id, identity, api_key_file
+```
+
+When `state` is `ready`, send `POST <endpoint>/v1/systemone` with
+`Authorization: Bearer <contents of api_key_file>` and a canonical System One
+body (`state`, `questions`). The TypeSafe SDK works against the same endpoint
+with that key. Check `identity.model_id` before relying on answers: the runtime
+serves whichever model it was opened with. Read the key file at call time and
+never copy it into the consuming project, logs or version control. Any other
+state means no model is ready; do not start or stop one on another project's
+behalf.
 
 One session fixes its model and snapshots all named tasks. Calls may arrive over
 time and use different task names without reloading the model. A model field in
@@ -81,12 +100,16 @@ default. Do not copy consumer rules, snapshots, state, or answers into Kev.
 Successful commands print parseable JSON on stdout. Failures exit nonzero, print
 structured JSON to stdout, and send human diagnostics to stderr. Stable error
 categories are `invalid_config`, `invalid_input`, `unknown_model`,
-`unknown_task`, `busy`, `unavailable_environment`, `failed_startup`,
-`stale_runtime`, `changed_config`, `rejected_length`, `occupied_output`, and
-`failed_close`.
+`unknown_task`, `busy`, `occupied_port`, `unavailable_environment`,
+`failed_startup`, `stale_runtime`, `changed_config`, `rejected_length`,
+`occupied_output`, and `failed_close`.
 
 - If `open` returns `busy`, another managed session is loading or owns the
-  exclusive slot. Do not retry in a loop, adopt its endpoint, or interrupt it.
+  exclusive slot. Do not retry in a loop or interrupt it. If its model suits the
+  task, call it over HTTP as described above instead.
+- If `open` returns `occupied_port`, a process that is not a managed runtime
+  (often a manual `kev.serve`) listens on the runtime port. It was not touched;
+  ask its owner to stop it rather than signaling it.
 - If a workflow is interrupted, use the session path saved from `open`: run
   `status`, then `close`. Never signal a saved PID or delete ownership metadata.
 - If the `open` caller is interrupted before it can return or save that path,

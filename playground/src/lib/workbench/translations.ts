@@ -38,7 +38,6 @@ export const chinese = {
   "More tools": "更多工具",
   "Classic Playground": "经典 Playground",
   "Chess": "国际象棋",
-  "Independent tools. A loaded workbench model does not make these ready. Configure their separate Kev API backend (KEV_API).": "这些是独立工具。工作台加载的模型不能直接供其使用，请单独配置 Kev API 后端（KEV_API）。",
   "Probabilities and scores are model outputs, not guarantees of business accuracy.": "概率与评分是模型输出，不代表业务准确率，也不构成保证。",
   "Saved templates": "已保存模板",
   "Workspace": "工作区",
@@ -199,6 +198,7 @@ export const chinese = {
   "Invalid input. Check the JSON, questions or configuration and try again.": "输入无效。请检查 JSON、问题或配置后重试。",
   "Could not save or read local data. Check project storage and retry; success has not been recorded.": "无法保存或读取本地数据。请检查项目存储后重试；尚未记录为成功。",
   "The model slot is busy. Wait for the current run or close it in its owning project, then retry.": "模型资源正忙。请等待当前运行结束，或在持有它的项目中关闭后重试。",
+  "Another process already uses the Kev runtime port 127.0.0.1:8009. Stop it (for example a manual kev.serve), then load again.": "已有其他进程占用 Kev 运行时端口 127.0.0.1:8009。请先停止它（例如手动启动的 kev.serve），再重新加载。",
   "The model is not ready. Load a model before running.": "模型尚未就绪。请先加载模型再运行。",
   "The selected model is not resident. Switch explicitly before running.": "所选模型尚未加载。请明确切换后再运行。",
   "Model startup failed. Check status and recover the owned session before retrying.": "模型启动失败。请检查状态并恢复工作台持有的会话后重试。",
@@ -232,7 +232,7 @@ export const chinese = {
   "This choice is only among the options configured for this question.": "这个选择只来自该问题配置的选项。",
   "Classic Playground edits one System One request and shows a distribution for each question.": "经典 Playground 用于编辑一个 System One 请求，并显示每个问题的分布。",
   "Chess turns each legal move into a Choice question and asks the same kind of local model to choose.": "国际象棋把每一步合法走法变成一道选择题，并请同一类本地模型选择。",
-  "Both use a separate compatible local Kev backend (KEV_API, default http://127.0.0.1:8009). A loaded workbench model does not configure them. They are not cloud-only, and this workbench does not claim tested Jev compatibility.": "两者都使用独立的兼容本地 Kev 后端（KEV_API，默认 http://127.0.0.1:8009）。工作台已加载的模型不会配置它们。它们不是仅限云端的工具，本工作台也不声称已测试 Jev 兼容性。",
+  "Both call the same local Kev runtime the workbench loads (127.0.0.1:8009; KEV_API overrides it), with its access key added server-side. Load a model here first. They are not cloud-only, and this workbench does not claim tested Jev compatibility.": "两者调用工作台加载的同一个本地 Kev 运行时（127.0.0.1:8009，可用 KEV_API 覆盖），访问密钥由服务端自动附加。请先在这里加载模型。它们不是仅限云端的工具，本工作台也不声称已测试 Jev 兼容性。",
   "← Local model workbench": "← 本地模型工作台",
   "connecting": "正在连接",
   "backend unavailable: {detail}": "后端不可用：{detail}",
@@ -330,8 +330,8 @@ export const chinese = {
   "{count} plies": "{count} 步",
   "None yet. Finished games are listed here.": "还没有。结束的对局会列在这里。",
   "Chess board": "国际象棋棋盘",
-  "Separate local backend": "独立的本地后端",
-  "This page uses a separate compatible local Kev backend (KEV_API, default http://127.0.0.1:8009). Loading a workbench model does not configure it. This is not a cloud-only tool, and Jev compatibility is not claimed or tested here.": "此页面使用独立的兼容本地 Kev 后端（KEV_API，默认 http://127.0.0.1:8009）。加载工作台模型不会配置它。它不是仅限云端的工具，这里也不声称或测试 Jev 兼容性。",
+  "Shared local runtime": "共享的本地运行时",
+  "This page calls the same local Kev runtime the workbench loads (127.0.0.1:8009; KEV_API overrides it), with its access key added server-side. Load a model in the workbench first. This is not a cloud-only tool, and Jev compatibility is not claimed or tested here.": "此页面调用工作台加载的同一个本地 Kev 运行时（127.0.0.1:8009，可用 KEV_API 覆盖），访问密钥由服务端自动附加。请先在工作台加载模型。它不是仅限云端的工具，这里也不声称或测试 Jev 兼容性。",
 } as const;
 
 export type Copy = keyof typeof chinese;
