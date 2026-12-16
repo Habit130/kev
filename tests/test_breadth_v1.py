@@ -261,6 +261,7 @@ def test_score_system_areas_and_index():
 # ---------------------------------------------------------------- the frozen suite
 
 
+@pytest.mark.research_data
 def test_frozen_manifest_names_the_private_mirror():
     m = read_json(SUITE / "manifest.json")
     assert m["eval_only"] is True and m["trainable_sources"] == [] and m["locked"] == ["test"] and m["holdout_sources"] == []
@@ -279,6 +280,7 @@ def private_partitions():
         pytest.skip(f"breadth-v1 partitions are private: {error}")
 
 
+@pytest.mark.research_data
 def test_frozen_partitions_structure():
     m = read_json(SUITE / "manifest.json")
     parts = private_partitions()

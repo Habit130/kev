@@ -193,6 +193,7 @@ def test_a_new_build_gives_codereviewer_records_unique_ids():
     check_invariants({"train": legacy}, unique_ids=False)
 
 
+@pytest.mark.research_data
 def test_devtools_v1_shares_exactly_the_documented_ids_inside_its_evaluation_partitions():
     """The frozen defect paired comparisons must drop (AGENTS.md, scripts/build_devtools_v1.py): one id per partition."""
     for split, expected in (("development", {"codereviewer/cls-test/13657"}), ("test", {"codereviewer/cls-test/19245"})):

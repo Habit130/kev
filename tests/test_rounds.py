@@ -36,6 +36,7 @@ SPECS = sorted((ROOT / "experiments/rounds").glob("r*.json"), key=lambda p: int(
 
 # --- spec validation -------------------------------------------------------------------------------------------------
 
+@pytest.mark.research_data
 @pytest.mark.parametrize("path", SPECS, ids=lambda p: p.stem)
 def test_every_round_spec_is_well_formed(path):
     spec = rounds.load(path)
@@ -44,6 +45,7 @@ def test_every_round_spec_is_well_formed(path):
     assert all("not in this checkout" in a for a in archived)       # plans and suites a recorded round names, kept on the tag; removed suites
 
 
+@pytest.mark.research_data
 def test_a_removed_suite_is_refused_with_its_reason():
     """scienthoon-v1 was removed on 2026-09-27 (kev.suite.REMOVED_SUITES): reading it says why, in any path form."""
     from kev.suite import REMOVED_SUITES, RemovedSuite, load_split, read_manifest, removed_suite
@@ -57,6 +59,7 @@ def test_a_removed_suite_is_refused_with_its_reason():
     assert removed_suite("evals/external/semif-v1") is None and read_manifest(ROOT / "evals/external/semif-v1")["files"]
 
 
+@pytest.mark.research_data
 @pytest.mark.parametrize("number", [5, 14, 19, 22])
 def test_rounds_up_to_22_list_scienthoon_as_archived(number):
     """A round that read scienthoon before its removal validates: the read is archived (with or without `archive`), not a
@@ -106,6 +109,7 @@ def test_wanli_v2_is_refused_with_its_reason():
         read_manifest(ROOT / "evals/external/wanli-v2")
 
 
+@pytest.mark.research_data
 @pytest.mark.parametrize("number", [6, 18, 23, 26])
 def test_rounds_up_to_26_list_wanli_v2_and_typesafe_as_archived(number):
     """Every round that registered a WANLI-v2 or TypeSafe read, through round 26, still validates, with the reads archived."""
@@ -156,6 +160,7 @@ def test_a_recorded_round_lists_what_is_archived_and_a_new_round_fails(tmp_path)
     assert archived == [] and any("parent read hard not in this checkout" in p for p in problems)
 
 
+@pytest.mark.research_data
 def test_validation_checks_budgets():
     spec = {k: v for k, v in rounds.load(ROOT / "experiments/rounds/r5.json").items() if k != "archive"}   # its plan and suite are on main
     assert rounds.validate(spec, ROOT, rows=False).problems == []
@@ -608,6 +613,7 @@ def as_committed(report):
     return {**report, "arms": {a: {k: v for k, v in r.items() if k not in new} for a, r in report["arms"].items()}}
 
 
+@pytest.mark.research_data
 def test_readout_reproduces_round_19():
     """Round 19 was read out by this harness. Its read-out and every read it scores are committed; the arms' development
     rows (their temperatures' fit set) carry sft-v1 record ids, so they come from the private dataset the manifest names
@@ -626,6 +632,7 @@ def test_readout_reproduces_round_19():
     assert rounds.table(report).count("!!!") == 3 and "round 19's failure mode" in rounds.table(report)
 
 
+@pytest.mark.research_data
 def test_readout_reproduces_round_20():
     """Round 20's arms are served at a pooled temperature fitted on public reads, so the six interpolations (checkpoints
     without a trial) reproduce from committed rows everywhere. The two finals count as finished only once their trials'
@@ -653,6 +660,7 @@ def test_readout_reproduces_round_20():
     assert report["ranking"] == committed["ranking"] and report["candidates"] == committed["candidates"] == {"27b": None}
 
 
+@pytest.mark.research_data
 def test_readout_reproduces_round_22():
     """Round 22 was read out by this harness (no candidate). Its public-suite reads are committed; every tasksource-heldout-v1
     read (rows and report name the private families) and the ood-v2 / agents-ood-v1 / guardrails-ood-v1 rows, round 21's
@@ -670,6 +678,7 @@ def test_readout_reproduces_round_22():
     assert report["candidates"] == {"27b": None} and "!!!" not in rounds.table(report)
 
 
+@pytest.mark.research_data
 def test_readout_reproduces_round_24():
     """Round 24 (a retrospective selection over existing reads) reads a private exclusion list and private rows (every
     tasksource-heldout-v1 read and the ood / agents-ood / guardrails-ood rows), restored from the private dataset their
@@ -685,6 +694,7 @@ def test_readout_reproduces_round_24():
     assert report["candidates"] == {"27b": "27b-r22-final"} and report["ranking"] == {"27b": ["27b-r22-final", "27b-r20a-w85"]}
 
 
+@pytest.mark.research_data
 def test_round_23_uses_round_24_rule():
     """Round 23 was re-registered (2026-09-28) on round 24's audited rule verbatim: the same reads, temperature pool (with its
     interval), parents and rule; the same confirmation panels and criteria, its own candidate and locked read directories,
@@ -761,6 +771,7 @@ def _pool_round(root):
     return spec
 
 
+@pytest.mark.research_data
 def test_arms_are_served_at_the_pooled_temperature_and_parents_at_their_own(tmp_path):
     from kev.metrics import served
     spec = _pool_round(tmp_path)
@@ -780,6 +791,7 @@ def test_arms_are_served_at_the_pooled_temperature_and_parents_at_their_own(tmp_
     assert side.pool.reads == ["runs/r99-x-wise-cal", "runs/r99-x-wise-v9"] and side.dirs["locked"] == "runs/locked/kev-x-r99-ungated/transfer"
 
 
+@pytest.mark.research_data
 def test_calibrate_checkpoint_ships_the_pooled_temperature(tmp_path):
     """scripts/calibrate_checkpoint.py --rows path:sources ... --exclude_rows selects what the round's pool selects, so the
     temperature a release writes into head.pt is the one its round served it at."""
@@ -790,6 +802,7 @@ def test_calibrate_checkpoint_ships_the_pooled_temperature(tmp_path):
     assert fit_temperature(rows, **TEMPERATURE_FIT) == rounds.arm_side(spec, "x-wise", tmp_path).t
 
 
+@pytest.mark.research_data
 def test_a_missing_pool_read_leaves_the_arm_incomplete(tmp_path):
     spec = _pool_round(tmp_path)
     (tmp_path / "runs/r99-x-wise-cal/rows.json").unlink()
@@ -797,6 +810,7 @@ def test_a_missing_pool_read_leaves_the_arm_incomplete(tmp_path):
     assert (wise["complete"], wise["passed"], wise["temperature"], wise["missing"]) == (False, None, None, ["candidate:runs/r99-x-wise-cal"])
 
 
+@pytest.mark.research_data
 def test_reads_of_a_checkpoint_without_a_trial(tmp_path):
     """Its benchmarks run on the declared checkpoint, "transfer" is read as its transfer_read, the pool reads are launched
     with the rule's, and the locked read names the checkpoint's directory as the trial (modal_app.run_locked_test reads a
@@ -813,6 +827,7 @@ def test_reads_of_a_checkpoint_without_a_trial(tmp_path):
     assert locked[locked.index("--trial") + 1] == "wise/x-w50" and locked[locked.index("--name") + 1] == "kev-x-r99-ungated"
 
 
+@pytest.mark.research_data
 def test_validation_of_pools_transfer_reads_and_trialless_arms(tmp_path):
     spec = _pool_round(tmp_path)
     spec["rule"]["panels"]["cal"] = {"reads": ["cal"], "metrics": ["acc", "brier"]}
@@ -850,6 +865,7 @@ def _excluding_round(root):
     return spec
 
 
+@pytest.mark.research_data
 def test_panel_exclusions_leave_both_sides_alike(tmp_path):
     """exclude_sources, exclude_tasks and exclude_file drop the same rows from candidate and parent, so the paired delta is the
     one on the kept rows; the panel records how many questions they removed."""
@@ -866,6 +882,7 @@ def test_panel_exclusions_leave_both_sides_alike(tmp_path):
     assert rounds.readout({**spec, "rule": {**spec["rule"], "panels": {"main": {k: v for k, v in spec["rule"]["panels"]["main"].items() if k not in rounds.EXCLUDE_KEYS}}}}, tmp_path)["arms"]["x-wise"]["panels"]["main"]["n"] == 120
 
 
+@pytest.mark.research_data
 def test_an_exclude_file_is_checked_against_its_hash_and_may_be_absent(tmp_path):
     """A private exclusion list is registered by its sha256: a changed file is refused; an absent one (no access) leaves the
     arm incomplete and is listed like absent rows, never silently ignored."""
@@ -883,6 +900,7 @@ def test_an_exclude_file_is_checked_against_its_hash_and_may_be_absent(tmp_path)
     assert rounds.validate(spec, tmp_path, rows=False, plans=False).problems == []   # structure only: the list may be private
 
 
+@pytest.mark.research_data
 def test_malformed_filters_and_unknown_excluded_sources_are_problems(tmp_path):
     spec = _excluding_round(tmp_path)
     main = spec["rule"]["panels"]["main"]
@@ -895,6 +913,7 @@ def test_malformed_filters_and_unknown_excluded_sources_are_problems(tmp_path):
     assert "exclude_sources name ['emotoin'], which no read of the panel lists" in "\n".join(rounds.validate(spec, tmp_path, rows=False, plans=False).problems)
 
 
+@pytest.mark.research_data
 def test_an_optional_panel_is_reported_and_never_blocks(tmp_path):
     """A report-only panel (optional) whose reads are absent leaves the comparison complete; a criterion or the rank may not
     read one."""
@@ -912,6 +931,7 @@ def test_an_optional_panel_is_reported_and_never_blocks(tmp_path):
     assert any("panel extra: optional (report only), but a criterion or the rank reads it" in p for p in rounds.validate(spec, tmp_path, rows=False, plans=False).problems)
 
 
+@pytest.mark.research_data
 def test_the_pooled_temperature_carries_its_bootstrap_interval(tmp_path):
     """temperature.ci adds each arm's percentile interval of its pooled T (cluster resamples within each source, the same grid
     and objective); report only: the temperature, the panels and the verdict are unchanged."""
@@ -944,6 +964,7 @@ def _pool_refusals(spec, root=ROOT):
     return [p for p in rounds.validate(spec, root, rows=False, plans=False).problems if p.startswith("temperature: pooled read")]
 
 
+@pytest.mark.research_data
 def test_round_20s_pool_is_disjoint_from_its_arms_training():
     """Round 20's arms are round 19's sft-v1 trials (their training suite from the committed provenance.json, sft-v1's
     components included) and its interpolations of them; its pool (transfer-r3 calibration, eight held-out sources;
@@ -964,6 +985,7 @@ def test_round_20s_pool_is_disjoint_from_its_arms_training():
     ({"suite": "evals/v7/decision-v7", "flags": "--allow-test"}, None, ["training source(s) ['agnews', 'amazon'"]),                               # (b) only: shared sources
     ({"suite": "evals/breadth-v1"}, ["musr"], []),                                                                                             # held-out datasets: fine
 ], ids=["sft-v1-dev", "sft-v1-calibration", "component", "shared-sources", "held-out"])
+@pytest.mark.research_data
 def test_a_pool_that_shares_data_with_training_is_refused(read, sources, expected):
     refusals = _pool_refusals(_r20_pooling("fit", read, sources))
     assert len(refusals) == (1 if expected else 0), refusals
@@ -973,6 +995,7 @@ def test_a_pool_that_shares_data_with_training_is_refused(read, sources, expecte
         assert "arm(s) 27b-a, 27b-b" in refusals[0] and "round 19's failure mode" in refusals[0] and "T 0.955" in refusals[0]
 
 
+@pytest.mark.research_data
 def test_a_training_corpus_development_split_is_refused_even_when_not_trained_on(tmp_path):
     """(c): the pool reads hard-v1 development, the arm trained on decision-v7 only (no shared suite, no shared source): a
     training corpus's calibration and development partitions are never a temperature pool."""
@@ -985,6 +1008,7 @@ def test_a_training_corpus_development_split_is_refused_even_when_not_trained_on
     assert _pool_refusals(spec, tmp_path) == []
 
 
+@pytest.mark.research_data
 def test_a_pool_cannot_be_checked_without_the_arms_training(tmp_path):
     """A trial arm with no provenance and no study of the spec: a new round fails, a recorded round lists it as archived.
     A round of checkpoints only must say what they trained on (`trained_on`), which is then checked like a trial's."""
@@ -1000,6 +1024,7 @@ def test_a_pool_cannot_be_checked_without_the_arms_training(tmp_path):
     assert "evals/v4/transfer-v4 is training data" in "\n".join(_pool_refusals(spec, tmp_path))
 
 
+@pytest.mark.research_data
 def test_a_trial_served_at_its_training_corpus_rows_is_flagged(tmp_path):
     """Without a pool an arm is served at its trial's development rows; the read-out records their suite, and the table
     warns when that suite is a training corpus (decision-v7 here, sft-v1 in round 19)."""
@@ -1019,6 +1044,7 @@ def test_a_trial_served_at_its_training_corpus_rows_is_flagged(tmp_path):
     assert len(rounds.calibration_warnings(r19)) == 3 and rounds.calibration_warnings(rounds.load(ROOT / "experiments/rounds/r20.json")) == []
 
 
+@pytest.mark.research_data
 def test_from_round_21_a_temperature_criterion_needs_a_pool(tmp_path):
     """Jared: make sure we don't botch calibration. From round 21 a rule or confirmation criterion the temperature moves,
     without a registered `temperature` pool, is a problem (so launch refuses too), with the round-19 message; up to round 20
@@ -1041,6 +1067,7 @@ def test_from_round_21_a_temperature_criterion_needs_a_pool(tmp_path):
     assert rounds.pool_required_problems(spec) == [] and rounds.validate(spec, tmp_path, rows=False, plans=False).problems == []
 
 
+@pytest.mark.research_data
 def test_launch_refuses_a_new_round_without_a_pool(tmp_path, monkeypatch):
     spec = _pool_round(tmp_path)
     del spec["temperature"], spec["arms"]["x-wise"]
@@ -1052,6 +1079,7 @@ def test_launch_refuses_a_new_round_without_a_pool(tmp_path, monkeypatch):
         rounds.main(["launch", str(tmp_path / "r99.json"), "--dry-run"])
 
 
+@pytest.mark.research_data
 def test_a_parent_served_far_from_its_shipped_temperature_is_warned_about(tmp_path):
     """Parents are served at their trial's development rows; the read-out records that and the head.pt temperature its
     checkpoint ships. When those rows are a training corpus's and the two differ by more than 0.05, validate warns (report only)."""
@@ -1072,6 +1100,7 @@ def test_a_parent_served_far_from_its_shipped_temperature_is_warned_about(tmp_pa
     assert source == {"kind": "trial development rows", "rows": "runs/p/00-trial-0/development", "suite": "evals/v7/decision-v7", "training_corpus": True, "shipped": served_t + 0.2}
 
 
+@pytest.mark.research_data
 def test_a_data_file_outside_evals_cannot_be_checked(tmp_path):
     """A trial trained with `data` outside evals/ (kev.train --data): its sources cannot be listed, so the pool cannot be
     checked against it. A problem for a new round, reported (archived) for a recorded one; never silently dropped."""
@@ -1087,6 +1116,7 @@ def test_a_data_file_outside_evals_cannot_be_checked(tmp_path):
     assert "evals/round6/b1v2" in training.suites and training.unlisted == ()
 
 
+@pytest.mark.research_data
 def test_a_sources_allowlist_typo_is_a_problem(tmp_path):
     """A pool read's allowlist names only sources its suite lists: a typo would silently shrink the pool. Round 20's passes."""
     assert rounds.validate(rounds.load(ROOT / "experiments/rounds/r20.json"), ROOT, rows=False, plans=False).problems == []
@@ -1097,6 +1127,7 @@ def test_a_sources_allowlist_typo_is_a_problem(tmp_path):
     assert rounds.allowlist_problems("nosrc", "evals/round15/joint", ["x"]) == ["temperature: cannot check the sources allowlist of 'nosrc': 'evals/round15/joint' lists no sources in this checkout"]
 
 
+@pytest.mark.research_data
 def test_calibrate_checkpoint_manual_temperature_needs_a_reason(tmp_path, monkeypatch):
     from kev.checkpoint import read_meta
     run = _checkpoint(tmp_path)
@@ -1129,6 +1160,7 @@ def test_state_lengths_count_the_encoded_state_segment(monkeypatch):
     assert n == encode(Tok(), materialize(records[0]))["seg"].count(0) == len(materialize(records[0])["state"]) + 1
 
 
+@pytest.mark.research_data
 def test_a_malformed_by_length_option_is_a_problem_not_a_crash(tmp_path):
     spec = _pool_round(tmp_path)
     for option in ({"edges": 8192}, {"tokenizer": 5}, {"edges": [8192, "16k"]}):
@@ -1155,6 +1187,7 @@ def test_calibration_by_length_on_synthetic_rows(tmp_path):
     with pytest.raises(KeyError): calibration_by_length(rows, {})
 
 
+@pytest.mark.research_data
 def test_a_by_length_panel_reports_buckets_and_takes_a_criterion(tmp_path, monkeypatch):
     """A panel with `by_length` reports <metric>_<bucket> for both sides (one set of token counts for both); a criterion on
     a bucket's ECE is a valid path and decides the arm; the table prints the buckets."""
@@ -1178,6 +1211,7 @@ def test_a_by_length_panel_reports_buckets_and_takes_a_criterion(tmp_path, monke
         assert expected in problems, expected
 
 
+@pytest.mark.research_data
 def test_a_pooled_read_under_a_by_length_criterion(tmp_path):
     """A bucket's accuracy is temperature-free; its ECE is not, so a pooled read may not sit under a criterion on it."""
     spec = _pool_round(tmp_path)
@@ -1205,6 +1239,7 @@ def _calibrate(monkeypatch, *args):
     calibrate_checkpoint.main()
 
 
+@pytest.mark.research_data
 def test_calibrate_checkpoint_refuses_its_own_training_suite(tmp_path, monkeypatch):
     """Round 19's fit set: the trial's own development rows of sft-v1. Refused; --allow-in-distribution fits, warns and
     records it; every fit records the rows' suites, partitions and question counts."""
@@ -1234,6 +1269,7 @@ def test_calibrate_checkpoint_refuses_its_own_training_suite(tmp_path, monkeypat
     assert "in_distribution" not in fit and fit["fit_rows"] == [{"rows": str(bench / "rows.json"), "suite": "evals/round3/transfer-r3", "split": "calibration", "sources": ["mmlu", "emotion"], "questions": 50}]
 
 
+@pytest.mark.research_data
 def test_calibrate_checkpoint_refuses_what_it_cannot_place(tmp_path, monkeypatch):
     """Rows with no suite (no report.json, not a trial's read) and a checkpoint whose training is unknown are refused too."""
     from kev.checkpoint import Meta, write_meta

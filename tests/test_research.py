@@ -547,6 +547,7 @@ def test_cross_validated_temperature_rejects_too_few_groups():
         cross_validated_temperature(rows, folds=5)
 
 
+@pytest.mark.research_data
 def test_training_plan_matches_registered_screen():
     import json
     from pathlib import Path
@@ -677,6 +678,7 @@ def test_screen_requires_beating_continuation_control_not_just_parent():
     assert checks["coverage_vs_parent"] and not checks["coverage_vs_ce-control"]
 
 
+@pytest.mark.research_data
 def test_final_audit_partition_remains_bound_to_registration():
     import json
     from pathlib import Path

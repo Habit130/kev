@@ -55,7 +55,8 @@ Run from repository root unless the directory column says otherwise.
 | Review-tool build | tools/review | `npm run build` | `tsc -p .` followed by `vite build` |
 | Space syntax | root | `python3 -m py_compile space/app.py` | Syntax only, not live deployment verification |
 
-Fast suites, matching CI's test selection:
+Fast suites, matching CI's test selection. Tests marked `research_data` read the local, untracked
+`runs/` and `evals/`; they run where those copies exist and are skipped elsewhere (CI, agov exports):
 
 ```bash
 uv run --extra serve python -m pytest tests/test_unit.py tests/test_research.py tests/test_generators.py tests/test_conventions.py tests/test_documents_tools.py tests/test_hard_v1.py tests/test_devtools_v1.py tests/test_breadth_v1.py tests/test_rounds.py tests/test_skill_scripts.py -q

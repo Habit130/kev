@@ -10,6 +10,10 @@ container path or a path relative to a published skill. Setup and verification c
 have their authoritative home in `docs/agents/build.md`. Current release facts are in
 README and the model cards; dated measurements below retain their provenance.
 
+In this fork `runs/` and `evals/` are local-only since 2026-12-16: Git ignores them except
+`runs/kev-deploy-*/deploy_check.json` (`CONTEXT.md`, `.gitignore`). Below, "in git" or "committed" describes the
+inherited upstream layout.
+
 Causal LM + LoRA run prefill-only with a block-causal mask (shared state prefix, isolated question branches) and a
 pointer readout over option boundary tokens, trained with log loss on public datasets plus generated policy and rule
 records. No text generation. The released family is Qwen3.5 (0.8B / 4B / 9B) plus Kev-27B on the post-trained Qwen3.8-27B; `kev-0.5b` (Qwen2.5-0.5B, the prototype
