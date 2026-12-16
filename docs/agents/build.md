@@ -43,7 +43,7 @@ Run from repository root unless the directory column says otherwise.
 | MLX parity | root | `uv run --extra serve python -m pytest tests/test_mlx.py -q` | Apple Silicon, public weights, isolated model workload |
 | Managed local runtime | root | `bin/kev open --config <project kev-tasks.json>`, then `bin/kev endpoint` | Registered local weights only; serves `127.0.0.1:8009` with the key in `.local/consumer-runtime/api-key`; close it when done (`docs/local-inference.md`) |
 | Local server | root | `uv run --extra serve python -m kev.serve --run jaredpalmer/kev-0.8b --port 8009` | Public small-model starting point; downloads and port allocation required; occupies the managed runtime's port |
-| API tests | root | `KEV_BASE_URL=http://127.0.0.1:8009 uv run --extra serve python -m pytest tests/test_api.py -q` | Server must already be ready; tests use the official SDK |
+| API tests | root | `KEV_BASE_URL=http://127.0.0.1:8009 KEV_API_KEY="$(cat .local/consumer-runtime/api-key)" uv run --extra serve python -m pytest tests/test_api.py -q` | Server must already be ready; tests use the official SDK; omit `KEV_API_KEY` for an open manual `kev.serve` |
 | Training smoke | root | `uv run python -m kev.train --n_per_source 40 --accum 4 --out runs/smoke` | Historical estimate about one minute; downloads/training/output authorization required |
 | Playground dependencies | playground | `npm ci` | Existing package-lock; not a global install |
 | Playground lint | playground | `npm run lint` | Existing ESLint/React Compiler rules |
