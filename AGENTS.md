@@ -1,6 +1,7 @@
 # AGENTS.md
 
-Local OpenCode sessions inherit global collaboration and safety instructions.
+OpenCode reads this file directly; Claude Code loads it through the root `CLAUDE.md`.
+Both inherit global collaboration and safety instructions.
 This file defines Habit130/kev boundaries, workflow, review rules, and context routes.
 Repository workflow overrides inherited skill examples. Technical detail is loaded on demand.
 
@@ -32,9 +33,9 @@ Repository workflow overrides inherited skill examples. Technical detail is load
 
 ## agov
 
-- This repository is governed by agov 0.4.0. The main checkout is registered;
-  its state lives in agov's private home, never in the repository. Run `agov` from the
-  main checkout's root, starting with `agov inspect --json`.
+- This repository is governed by agov 0.5.0, the main checkout's project pin. The main
+  checkout is registered; its state lives in agov's private home, never in the repository.
+  Run `agov` from the main checkout's root, starting with `agov inspect --json`.
 - No standing delegation is granted: no scope, `--submit`, or `--merge`. A change starts
   as `agov draft`, then `agov propose`; work begins only after habit approves that exact
   proposal digest. Follow the goal's `resume`/`screen` actions and report with the
@@ -101,8 +102,8 @@ Load only the rows triggered by the task.
 
 ## Shared-state gate
 
-- Parallel Execution uses a separate worktree per issue and one active writer per PR.
-- Before dispatch, allocate exclusive ownership of each applicable GPU/Metal workload,
+- Parallel work uses a separate worktree per issue and one active writer per PR.
+- Before starting a change, allocate exclusive ownership of each applicable GPU/Metal workload,
   model-server process, listening port, mutable environment, and output directory.
 - Cloud work also allocates the confirmed account/app, study/run names, mutable volume
   paths, watcher/pull ownership, and spend budget. Existing leases remain mandatory.
