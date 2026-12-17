@@ -1284,6 +1284,7 @@ def test_benchmark_report_records_the_kernel_environment(tiny_base, tmp_path, mo
     assert {k: P.kernel_environment(mlx, "mlx")[k] for k in ("backend", "dtype", "attention", "deltanet")} == {"backend": "mlx", "dtype": "bfloat16", "attention": None, "deltanet": None}
 
 
+@pytest.mark.research_data
 def test_trial_provenance_records_the_kernel_environment(tiny_base, tmp_path, monkeypatch):
     """A trial's reads (kev.experiment.score_trial: calibration, development, mechanism checks, transfer) name the kernel set
     they were scored on, as kev.benchmark's report.json does: provenance.json and result.json's provenance carry

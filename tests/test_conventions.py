@@ -67,6 +67,7 @@ def sources():
         yield from (p for p in ([path] if path.is_file() else sorted(path.rglob("*.py"))) if "__pycache__" not in p.parts and p != Path(__file__))
 
 
+@pytest.mark.research_data
 def test_private_suites_keep_their_partitions_out_of_git():
     """A manifest that names its own mirror (kev.suite: a held-out suite) publishes hashes only: no partition in git."""
     import json, subprocess
@@ -77,6 +78,7 @@ def test_private_suites_keep_their_partitions_out_of_git():
         assert not leaked, f"{manifest.parent} names a private mirror but tracks partitions: {leaked}"
 
 
+@pytest.mark.research_data
 def test_published_claims_trace_to_committed_evidence():
     from scripts.verify_claims import verify
 

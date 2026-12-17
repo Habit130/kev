@@ -144,6 +144,7 @@ def test_spot_check_reviews_must_match_the_sample_drawn_from_the_frozen_test(tmp
     assert not out.parent.exists()
 
 
+@pytest.mark.research_data
 def test_a_passing_freeze_writes_the_partitions_and_a_held_out_only_manifest(tmp_path):
     work, out = tmp_path / "work", tmp_path / "evals" / "documents-t"
     records = work_dir(work, reviewer_rejects=3)

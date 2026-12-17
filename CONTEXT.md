@@ -12,6 +12,13 @@ playground, Space source, label-review tool, tests, and agent guidance as one co
 The existing engineering and research system is retained. Work is delivered through
 reviewed PRs under the fork's governance, not an inherited unattended-session budget.
 
+## Local-only research data
+
+`runs/` (inherited run results) and `evals/` (frozen evaluation suites) are local copies since 2026-12-16: Git
+ignores them, so they are outside agov and CI. Only `runs/kev-deploy-*/deploy_check.json` stays tracked. Do not
+re-add, edit, or delete them. Tests that read them carry `research_data` and skip where the copies are absent;
+`.gitignore` says how to restore a checkout's copies.
+
 ## Non-goals
 
 - Taking ownership of upstream releases, Hub repositories, public Space, cloud apps,

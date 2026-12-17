@@ -289,6 +289,7 @@ def records():
     return [r for split in ("development", "test") for r in read_jsonl(SUITE / f"{split}.jsonl")]
 
 
+@pytest.mark.research_data
 def test_every_family_has_a_deciding_facts_projection():
     assert set(DECIDING) == {r["_meta"]["family"] for r in records()}
 
@@ -298,6 +299,7 @@ def test_stated_matches_whole_tokens_only():
     assert not stated("4", "every 14 days") and not stated("4", "4.5 hours") and not stated("4", "40 hours")
 
 
+@pytest.mark.research_data
 @pytest.mark.parametrize("family", sorted(DECIDING))
 def test_deciding_facts_are_stated_in_the_state(family):
     missing = []
