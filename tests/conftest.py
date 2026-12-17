@@ -22,6 +22,17 @@ RESEARCH_DATA = (ROOT / "evals").is_dir() and any(
 def pytest_configure(config):
     config.addinivalue_line("markers", "integration: needs real local model artifacts (KEV_LOCAL_INFERENCE_CONFIG)")
     config.addinivalue_line("markers", "research_data: reads the local, untracked research data in runs/ and evals/")
+    # tqdm (transformers' save/load progress bars) otherwise guards its bars with a multiprocessing lock, which starts
+    # Python's resource_tracker helper. The helper exits only after it reads EOF from pytest, so it is still alive at
+    # the instant pytest exits, and a runner that checks the process group then (agov) records a background process.
+    # No test draws bars from other processes, so a thread lock is enough.
+    try:
+        from tqdm import tqdm
+    except ImportError:
+        return
+    import threading
+
+    tqdm.set_lock(threading.RLock())
 
 
 def pytest_collection_modifyitems(config, items):
