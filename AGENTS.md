@@ -44,16 +44,23 @@ Repository workflow overrides inherited skill examples. Technical detail is load
   changes to habit. The local delegation permits business work and verification within
   that scope. It cannot submit a PR, merge, run a paid job or authorize
   access to private inputs.
-- Run the applicable project checks below and `agov verify --json`. The
-  offline contrastive-pair check covers one invariant of generated examples.
-  Report other evidence separately. Use `agov deliver --pr <number> --json`
-  to follow an authorized PR. On `review_required`, pass only the packet
-  and read-only repository access to an independent reviewer without the
-  implementation conversation. Check the source and request digest, then
-  supply the original response from outside the repo with `--feedback <file>`.
-  Never self-review. After Habit130 merges, verify the landing and report
-  the current receipt against its exact commit. Only Habit130 approves and
-  squash-merges.
+- During development, target the affected behavior first. For example, use
+  `uv run --extra serve python -m pytest tests/test_research.py -k contrastive_pairs`
+  for pair generation in an authorized environment. Broaden for shared inputs
+  or unclear impact. Keep the applicable [delivery checks](docs/agents/build.md)
+  and parity evidence. Report their results separately from the registered
+  offline check, which covers only one invariant of generated pairs.
+- After committing, check scope with `agov inspect`. For an authorized PR,
+  `agov deliver --pr <number> --json` handles review and the registered check.
+  Use `agov verify --json` only when early feedback is useful. On
+  `review_required`, give only the packet and read-only repository access to
+  an independent reviewer without the implementation conversation. Follow
+  the packet and cover the full change. Avoid repeating checks or dispatching a
+  request already under review. Verify the source and request digest and
+  submit original replies from outside the repo with `--feedback <file>`.
+  Never self-review. Only Habit130 approves and squash-merges. After merge,
+  verify the landing. Technical acceptance requires `accepted` with
+  `receipt.current` true and `receipt.head` matching the landed commit.
 
 ## Git remotes and workflow
 
